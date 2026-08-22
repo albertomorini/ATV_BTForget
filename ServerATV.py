@@ -9,6 +9,7 @@ indexMessage = 0 ## to simulate a real time scenario, we send just a single mess
 password=''
 with open("/home/alby/projects/ATV_BTForget/psw.txt","r") as f:
     password = f.read()
+    print(password)
 
 ## class will handle the requests
 class GetHandler(BaseHTTPRequestHandler):
@@ -25,7 +26,6 @@ class GetHandler(BaseHTTPRequestHandler):
                 input=password + "\n",
                 text=True
             )
-
 
         ## for extra
         if(self.path=='/pause'):
