@@ -1,55 +1,73 @@
-import json
-from http.server import BaseHTTPRequestHandler, HTTPServer
 import subprocess
-import sys
-PORT = 9988
-##################################################################################################
-indexMessage = 0 ## to simulate a real time scenario, we send just a single message every request
+from pathlib import Path
 
-password=''
-with open("/home/alby/projects/personal/ATV_BTForget/psw.txt","r") as f:
-    password = f.read()
-    print(password)
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 
-## class will handle the requests
-class GetHandler(BaseHTTPRequestHandler):
-    def do_GET(self): ##GET REQUESTS
-        self.send_response(200)
-        self.send_header('Content-type','application/json')
-        self.send_header('Access-Control-Allow-Origin','*')
-        self.end_headers()
-        if(self.path=='/turnOffBluetooth'):
-            #sudo apt install playerctl
-            subprocess.run(["playerctl", "pause"])
-            subprocess.run(
-                ["sudo", "-S", "systemctl", "restart", "bluetooth.service"],
-                input=password + "\n",
-                text=True
-            )
+HOST = "10.0.0.3"
+PORT = 1998
+PASSWORD_FILE = Path("/home/alby/projects/personal/ATV_BTForget/psw.txt")
 
-        ## for extra
-        if(self.path=='/pause'):
-            subprocess.run(["playerctl", "pause"])
-        elif(self.path=='/play'):
-            subprocess.run(["playerctl", "play"])
-        elif(self.path=='/next'):
-            subprocess.run(["playerctl", "next"])
-        elif(self.path=='/shuffle'):
-            subprocess.run(["playerctl", "shuffle"])
+app = FastAPI()
 
-        # the response
-        message = {
-            "success": True
-        }
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
-## START HTTP SERVER
-def startServer():
-    print('Server started...')
-    server_address = ('10.0.0.3', PORT)
-    httpd = HTTPServer(server_address, GetHandler)
-    print('Server in ready...')
-    httpd.serve_forever()
-        
+class SuccessResponse(BaseModel):
+    success: bool = True
 
-startServer()
+
+def run(*cmd: str, password: bool = False) -> None:
+    if password:
+        subprocess.run(
+            ["sudo", "-S", *cmd],
+            input=PASSWORD_FILE.read_text() + "\n",
+            text=True,
+        )
+    else:
+        subprocess.run(list(cmd))
+
+
+@app.get("/turnOffBluetooth", response_model=SuccessResponse)
+def turn_off_bluetooth():
+    # sudo apt install playerctl
+    run("playerctl", "pause")
+    run("systemctl", "restart", "bluetooth.service", password=True)
+    return SuccessResponse()
+
+
+@app.get("/pause", response_model=SuccessResponse)
+def pause():
+    run("playerctl", "pause")
+    return SuccessResponse()
+
+
+@app.get("/play", response_model=SuccessResponse)
+def play():
+    run("playerctl", "play")
+    return SuccessResponse()
+
+
+@app.get("/next", response_model=SuccessResponse)
+def next():
+    run("playerctl", "next")
+    return SuccessResponse()
+
+
+@app.get("/shuffle", response_model=SuccessResponse)
+def shuffle():
+    run("playerctl", "shuffle")
+    return SuccessResponse()
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    print("Server started...")
+    uvicorn.run(app, host=HOST, port=PORT)
