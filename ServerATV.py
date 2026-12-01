@@ -7,7 +7,7 @@ from pydantic import BaseModel
 
 HOST = "10.0.0.3" 
 PORT = 9988
-PASSWORD_FILE = Path("/home/alby/projects/personal/ATV_BTForget/psw.txt")
+PASSWORD_FILE = Path("/home/alby/projects/ATV_BTForget/psw.txt")
 
 app = FastAPI()
 
