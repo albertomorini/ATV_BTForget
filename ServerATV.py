@@ -1,11 +1,12 @@
+import re
 import subprocess
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-HOST = "10.0.0.3" 
+HOST = "10.0.0.3"
 PORT = 9988
 PASSWORD_FILE = Path("/home/alby/projects/ATV_BTForget/psw.txt")
 
@@ -23,23 +24,40 @@ class SuccessResponse(BaseModel):
     success: bool = True
 
 
-def run(*cmd: str, password: bool = False) -> None:
+def run(*cmd: str, password: bool = False) -> subprocess.CompletedProcess:
     if password:
-        subprocess.run(
+        return subprocess.run(
             ["sudo", "-S", *cmd],
             input=PASSWORD_FILE.read_text() + "\n",
             text=True,
+            capture_output=True,
+            check=True,
         )
-    else:
-        subprocess.run(list(cmd))
+    return subprocess.run(list(cmd), capture_output=True, text=True, check=True)
+
+
+def connected_devices() -> list[str]:
+    # bluetoothctl >= 5.62 supports filtering: "bluetoothctl devices Connected"
+    out = run("bluetoothctl", "devices", "Connected").stdout
+    return re.findall(r"Device ([0-9A-F:]{17})", out)
+
+
+def disconnect_all():
+    try:
+        run("playerctl", "pause")
+        for mac in connected_devices():
+            run("bluetoothctl", "disconnect", mac, password=True)
+        return SuccessResponse()
+    except subprocess.CalledProcessError as e:
+        raise HTTPException(status_code=500, detail=e.stderr or e.stdout)
 
 
 @app.get("/turnOffBluetooth", response_model=SuccessResponse)
 def turn_off_bluetooth():
-    # sudo apt install playerctl
     run("playerctl", "pause")
     run("systemctl", "restart", "bluetooth.service", password=True)
     return SuccessResponse()
+
 
 
 @app.get("/pause", response_model=SuccessResponse)
