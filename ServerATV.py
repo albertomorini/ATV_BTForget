@@ -54,8 +54,11 @@ def disconnect_all():
 
 @app.get("/turnOffBluetooth", response_model=SuccessResponse)
 def turn_off_bluetooth():
-    run("playerctl", "pause")
     run("systemctl", "restart", "bluetooth.service", password=True)
+    try:
+        run("playerctl", "pause")
+    except Exception as e:
+        pass ## NO PLAYER FOUND, PROBABLY ALREADY CLOSED
     return SuccessResponse()
 
 
