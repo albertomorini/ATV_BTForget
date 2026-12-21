@@ -6,7 +6,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-HOST = "10.0.0.3"
+HOST = "0.0.0.0"
 PORT = 9988
 PASSWORD_FILE = Path("/home/alby/projects/ATV_BTForget/psw.txt")
 
@@ -54,7 +54,8 @@ def disconnect_all():
 
 @app.get("/turnOffBluetooth", response_model=SuccessResponse)
 def turn_off_bluetooth():
-    run("systemctl", "restart", "bluetooth.service", password=True)
+    disconnect_all()
+    # run("systemctl", "restart", "bluetooth.service", password=True)
     try:
         run("playerctl", "pause")
     except Exception as e:
