@@ -1,5 +1,6 @@
 import re
 import subprocess
+from time import sleep
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
@@ -54,8 +55,10 @@ def disconnect_all():
 
 @app.get("/turnOffBluetooth", response_model=SuccessResponse)
 def turn_off_bluetooth():
-    disconnect_all()
-    # run("systemctl", "restart", "bluetooth.service", password=True)
+    # disconnect_all()
+    run("systemctl", "stop", "bluetooth.service", password=True)
+    sleep(20)
+    run("systemctl", "start", "bluetooth.service", password=True)
     try:
         run("playerctl", "pause")
     except Exception as e:
