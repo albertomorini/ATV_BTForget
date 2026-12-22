@@ -57,7 +57,8 @@ def disconnect_all():
 def turn_off_bluetooth():
     # disconnect_all()
     run("systemctl", "stop", "bluetooth.service", password=True)
-    sleep(20)
+    # waiting for 2min thus to allow projecto to attach the stereo
+    sleep(120)
     run("systemctl", "start", "bluetooth.service", password=True)
     try:
         run("playerctl", "pause")
