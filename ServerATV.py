@@ -3,7 +3,7 @@ import subprocess
 from time import sleep
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
@@ -53,18 +53,24 @@ def disconnect_all():
         raise HTTPException(status_code=500, detail=e.stderr or e.stdout)
 
 
-@app.get("/turnOffBluetooth", response_model=SuccessResponse)
-def turn_off_bluetooth():
-    # disconnect_all()
-    run("systemctl", "stop", "bluetooth.service", password=True)
+def turn_on_bluetooth():
     # waiting for 2min thus to allow projecto to attach the stereo
     sleep(120)
     run("systemctl", "start", "bluetooth.service", password=True)
+
+
+@app.get("/turnOffBluetooth", response_model=SuccessResponse)
+def turn_off_bluetooth(background_tasks: BackgroundTasks):
+    # disconnect_all()
+    run("systemctl", "stop", "bluetooth.service", password=True)
     try:
         run("playerctl", "pause")
     except Exception as e:
         pass ## NO PLAYER FOUND, PROBABLY ALREADY CLOSED
+
+    background_tasks.add_task(turn_on_bluetooth)
     return SuccessResponse()
+   
 
 
 
